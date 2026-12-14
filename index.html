@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>감상 아카이브 캘린더 — 영화 · 드라마 · 애니 · 게임</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #ffffff;
+      color: #18181b;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #e4e4e7;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #d4d4d8;
+    }
+
+    /* 포스터 카드 호버 및 아카이브 감성 그림자 */
+    .poster-card {
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+    }
+    .poster-card:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.14);
+      z-index: 30;
+    }
+
+    .span-bar {
+      transition: filter 0.15s ease, transform 0.15s ease;
+    }
+    .span-bar:hover {
+      filter: brightness(0.95);
+    }
+
+    /* 모달 애니메이션 */
+    @keyframes modalFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .animate-modal {
+      animation: modalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-white text-zinc-900 selection:bg-zinc-900 selection:text-white">
+
+  <!-- 상단 감성 배너 영역 (교체 가능) -->
+  <header class="relative w-full h-36 sm:h-48 md:h-56 overflow-hidden bg-zinc-100 border-b border-zinc-200 group">
+    <img
+      id="bannerImage"
+      src="https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1800&q=80"
+      alt="아카이브 커버 배너"
+      class="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.01]"
+      onerror="this.src='https://placehold.co/1600x400/f4f4f5/71717a?text=MEDIA+%26+GAME+ARCHIVE'"
+    />
+    <div class="absolute inset-0 bg-gradient-to-t from-black/35 via-black/10 to-transparent"></div>
+
+    <!-- 배너 우측 하단 컨트롤 -->
+    <div class="absolute bottom-3 right-4 sm:right-8 flex items-center gap-2">
+      <button
+        type="button"
+        onclick="openBannerModal()"
+        class="px-3 py-1.5 text-xs font-medium text-white bg-black/50 hover:bg-black/70 backdrop-blur-md rounded-full border border-white/20 transition flex items-center gap-1.5"
+      >
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        배너 변경
+      </button>
+    </div>
+
+    <!-- 배너 좌측 하단 타이틀 -->
+    <div class="absolute bottom-3 left-4 sm:left-8 text-white">
+      <p class="text-[11px] uppercase tracking-[0.2em] text-white/80 font-medium">Personal Culture Log</p>
+      <h1 class="text-sm sm:text-base font-semibold tracking-tight">나의 영화 · 드라마 · 애니 · 게임 아카이브</h1>
+    </div>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- 상단 월/연도 헤더 & 컨트롤 바 (첨부 이미지의 Jul' 2026 감성 반영) -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5">
+      <div class="flex items-baseline gap-4">
+        <h2 id="monthYearTitle" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-900">
+          Dec' 2026
+        </h2>
+        <span id="monthlySummaryCount" class="text-xs sm:text-sm font-medium text-zinc-400">
+          이번 달 0개의 기록
+        </span>
+      </div>
+
+      <!-- 우측 액션 및 네비게이션 -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <!-- 주 시작 요일 토글 (MON / SUN) -->
+        <button
+          id="weekStartToggleBtn"
+          type="button"
+          onclick="toggleWeekStart()"
+          class="px-2.5 py-2 text-xs font-medium text-zinc-600 hover:text-zinc-900 bg-zinc-100 hover:bg-zinc-200/70 rounded-xl transition"
+          title="주 시작 요일 전환"
+        >
+          월요일 시작
+        </button>
+
+        <!-- 이전/오늘/다음 달 이동 캡슐 -->
+        <div class="inline-flex items-center bg-white border border-zinc-200 rounded-full p-1 shadow-xs">
+          <button
+            type="button"
+            onclick="changeMonth(-1)"
+            class="w-8 h-7 flex items-center justify-center rounded-full text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 transition"
+            aria-label="이전 달"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onclick="goToToday()"
+            class="px-3 h-7 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 rounded-full transition"
+          >
+            오늘
+          </button>
+          <button
+            type="button"
+            onclick="changeMonth(1)"
+            class="w-8 h-7 flex items-center justify-center rounded-full text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 transition"
+            aria-label="다음 달"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- 백업/설정 메뉴 버튼 -->
+        <div class="relative">
+          <button
+            type="button"
+            onclick="toggleDataMenu()"
+            class="p-2 text-zinc-600 hover:text-zinc-900 border border-zinc-200 hover:bg-zinc-50 rounded-xl transition"
+            title="데이터 백업 및 관리"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+            </svg>
+          </button>
+          <!-- 드롭다운 메뉴 -->
+          <div
+            id="dataDropdown"
+            class="hidden absolute right-0 mt-2 w-52 bg-white border border-zinc-200 rounded-2xl shadow-lg py-1.5 z-40 text-xs"
+          >
+            <button
+              type="button"
+              onclick="exportBackup()"
+              class="w-full text-left px-4 py-2.5 hover:bg-zinc-50 text-zinc-700 font-medium flex items-center gap-2"
+            >
+              <span>📥</span> JSON 백업 내보내기
+            </button>
+            <label class="w-full text-left px-4 py-2.5 hover:bg-zinc-50 text-zinc-700 font-medium flex items-center gap-2 cursor-pointer">
+              <span>📤</span> JSON 백업 불러오기
+              <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
+            </label>
+            <div class="my-1 border-t border-zinc-100"></div>
+            <button
+              type="button"
+              onclick="resetToSampleData()"
+              class="w-full text-left px-4 py-2.5 hover:bg-zinc-50 text-zinc-600 flex items-center gap-2"
+            >
+              <span>✨</span> 예시 데이터 다시 불러오기
+            </button>
+            <button
+              type="button"
+              onclick="confirmClearAll()"
+              class="w-full text-left px-4 py-2.5 hover:bg-rose-50 text-rose-600 font-medium flex items-center gap-2"
+            >
+              <span>🗑️</span> 전체 기록 초기화
+            </button>
+          </div>
+        </div>
+
+        <!-- + 기록 추가 메인 버튼 -->
+        <button
+          type="button"
+          onclick="openEntryModal()"
+          class="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition flex items-center gap-1.5"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          기록 추가
+        </button>
+      </div>
+    </div>
+
+    <!-- 카테고리 컬러 범례 & 필터 바 -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-zinc-200">
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2" id="categoryFilterBar">
+        <button
+          type="button"
+          data-filter="all"
+          onclick="setCategoryFilter('all')"
+          class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-900 text-white transition"
+        >
+          전체 보기
+        </button>
+        <button
+          type="button"
+          data-filter="movie"
+          onclick="setCategoryFilter('movie')"
+          class="filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200/80 hover:bg-rose-100/70 transition flex items-center gap-1.5"
+        >
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+          영화
+        </button>
+        <button
+          type="button"
+          data-filter="drama"
+          onclick="setCategoryFilter('drama')"
+          class="filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200/80 hover:bg-sky-100/70 transition flex items-center gap-1.5"
+        >
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+          드라마
+        </button>
+        <button
+          type="button"
+          data-filter="anime"
+          onclick="setCategoryFilter('anime')"
+          class="filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-violet-50 text-violet-700 border border-violet-200/80 hover:bg-violet-100/70 transition flex items-center gap-1.5"
+        >
+          <span class="w-2.5 h-2.5 rounded-full bg-violet-400"></span>
+          애니메이션
+        </button>
+        <button
+          type="button"
+          data-filter="game"
+          onclick="setCategoryFilter('game')"
+          class="filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-100/70 transition flex items-center gap-1.5"
+        >
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          게임
+        </button>
+      </div>
+
+      <p class="text-[11px] sm:text-xs text-zinc-400">
+        날짜 칸을 클릭해 새 기록을 남기거나, 포스터·기간 막대를 눌러 후기를 확인하세요.
+      </p>
+    </div>
+
+    <!-- 달력 요일 헤더 -->
+    <div id="weekdayHeader" class="grid grid-cols-7 border-b border-zinc-300 py-2.5 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+      <!-- JS로 동적 렌더링 -->
+    </div>
+
+    <!-- 달력 본문 (주 단위 행 스택) -->
+    <div id="calendarBody" class="divide-y divide-zinc-200 border-b border-zinc-200">
+      <!-- JS로 동적 렌더링 -->
+    </div>
+
+    <!-- 하단 요약 / 범례 안내 -->
+    <footer class="mt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-zinc-400">
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="inline-block w-5 h-1.5 rounded-full bg-rose-300"></span> 시청/플레이 기간 막대
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-700 rounded">🏆 CLEAR</span> 게임 클리어 완료 표시
+        </span>
+      </div>
+      <div>모든 기록은 현재 브라우저에 자동 저장됩니다.</div>
+    </footer>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 1. 기록 추가 / 수정 모달 -->
+  <!-- ===================================================================== -->
+  <div
+    id="entryModal"
+    class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+    onclick="if(event.target === this) closeEntryModal()"
+  >
+    <div class="bg-white w-full max-w-xl rounded-3xl shadow-2xl border border-zinc-100 overflow-hidden animate-modal my-auto">
+      <!-- 모달 헤더 -->
+      <div class="px-6 py-4 border-b border-zinc-100 flex items-center justify-between">
+        <h3 id="entryModalTitle" class="text-base sm:text-lg font-bold text-zinc-900">새 감상 기록 추가</h3>
+        <button
+          type="button"
+          onclick="closeEntryModal()"
+          class="w-8 h-8 rounded-full hover:bg-zinc-100 flex items-center justify-center text-zinc-500 transition"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- 모달 폼 -->
+      <form id="entryForm" onsubmit="saveEntry(event)" class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+        <input type="hidden" id="entryId" />
+
+        <!-- 카테고리 선택 (4종 컬러 카드) -->
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-2">카테고리</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="categorySelector">
+            <label class="cursor-pointer">
+              <input type="radio" name="category" value="movie" class="peer hidden" checked onchange="onCategoryChange()" />
+              <div class="p-2.5 rounded-2xl border border-zinc-200 peer-checked:border-rose-400 peer-checked:bg-rose-50/70 peer-checked:text-rose-800 text-center text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span> 영화
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="category" value="drama" class="peer hidden" onchange="onCategoryChange()" />
+              <div class="p-2.5 rounded-2xl border border-zinc-200 peer-checked:border-sky-400 peer-checked:bg-sky-50/70 peer-checked:text-sky-800 text-center text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> 드라마
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="category" value="anime" class="peer hidden" onchange="onCategoryChange()" />
+              <div class="p-2.5 rounded-2xl border border-zinc-200 peer-checked:border-violet-400 peer-checked:bg-violet-50/70 peer-checked:text-violet-800 text-center text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-violet-400"></span> 애니메이션
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="category" value="game" class="peer hidden" onchange="onCategoryChange()" />
+              <div class="p-2.5 rounded-2xl border border-zinc-200 peer-checked:border-emerald-400 peer-checked:bg-emerald-50/70 peer-checked:text-emerald-800 text-center text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> 게임
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- 제목 -->
+        <div>
+          <label for="entryTitle" class="block text-xs font-semibold text-zinc-700 mb-1.5">작품 / 게임 제목 <span class="text-rose-500">*</span></label>
+          <input
+            type="text"
+            id="entryTitle"
+            required
+            placeholder="예: 패스트 라이브즈, 젤다의 전설 티어스 오브 더 킹덤"
+            class="w-full px-3.5 py-2.5 text-sm bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:bg-white focus:border-zinc-900 transition"
+          />
+        </div>
+
+        <!-- 시작일 / 종료일 & 게임 클리어 옵션 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="entryStartDate" class="block text-xs font-semibold text-zinc-700 mb-1.5">시작일</label>
+            <input
+              type="date"
+              id="entryStartDate"
+              required
+              class="w-full px-3.5 py-2 text-sm bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:bg-white focus:border-zinc-900"
+            />
+          </div>
+          <div>
+            <label for="entryEndDate" class="block text-xs font-semibold text-zinc-700 mb-1.5">종료일 (또는 클리어일)</label>
+            <input
+              type="date"
+              id="entryEndDate"
+              required
+              class="w-full px-3.5 py-2 text-sm bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:bg-white focus:border-zinc-900"
+            />
+          </div>
+        </div>
+
+        <!-- 게임 전용 클리어 여부 체크박스 -->
+        <div id="gameClearOptionBox" class="hidden p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-emerald-900">🏆 엔딩 / 클리어 완료 표시</p>
+            <p class="text-[11px] text-emerald-700 mt-0.5">체크하면 종료일 포스터에 클리어 배지가 표시됩니다.</p>
+          </div>
+          <label class="inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="entryCleared" class="w-4 h-4 accent-emerald-600 rounded" checked />
+            <span class="ml-2 text-xs font-semibold text-emerald-900">클리어 완료</span>
+          </label>
+        </div>
+
+        <!-- 포스터 이미지 업로드 & 미리보기 -->
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1.5">포스터 / 커버 이미지</label>
+          <div class="flex items-start gap-4 p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200/80">
+            <!-- 미리보기 썸네일 -->
+            <div class="w-16 h-24 rounded-lg overflow-hidden bg-zinc-200 shrink-0 shadow-xs border border-zinc-200 relative">
+              <img id="posterPreviewImg" src="" alt="포스터 미리보기" class="w-full h-full object-cover" />
+            </div>
+
+            <div class="flex-1 space-y-2.5 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="px-3 py-1.5 bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-300 rounded-xl text-xs font-semibold cursor-pointer transition shadow-2xs">
+                  📁 이미지 파일 선택
+                  <input type="file" id="posterFileInput" accept="image/*" onchange="handlePosterFileUpload(event)" class="hidden" />
+                </label>
+                <button
+                  type="button"
+                  onclick="clearPosterImage()"
+                  class="px-2.5 py-1.5 text-xs text-zinc-500 hover:text-zinc-800 transition"
+                >
+                  기본 커버 사용
+                </button>
+              </div>
+              <input
+                type="url"
+                id="posterUrlInput"
+                placeholder="또는 이미지 주소(URL) 붙여넣기..."
+                oninput="handlePosterUrlInput(this.value)"
+                class="w-full px-3 py-1.5 text-xs bg-white border border-zinc-200 rounded-lg focus:outline-none focus:border-zinc-900"
+              />
+              <p class="text-[11px] text-zinc-400">이미지를 넣지 않으면 카테고리 감성에 맞는 기본 포스터가 자동 생성됩니다.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 별점 (0.5점 단위) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-semibold text-zinc-700">별점 평가</label>
+            <span id="ratingDisplayLabel" class="text-xs font-bold text-amber-500">★ 4.5 / 5.0</span>
+          </div>
+          <div class="flex items-center gap-3 bg-zinc-50 border border-zinc-200 rounded-2xl px-4 py-2.5">
+            <input
+              type="range"
+              id="entryRating"
+              min="0"
+              max="5"
+              step="0.5"
+              value="4.5"
+              oninput="updateRatingLabel(this.value)"
+              class="w-full accent-amber-400 cursor-pointer"
+            />
+            <div class="flex gap-1 shrink-0">
+              <button type="button" onclick="setQuickRating(3)" class="px-2 py-1 text-[11px] rounded-lg bg-white border border-zinc-200 hover:bg-zinc-100">3.0</button>
+              <button type="button" onclick="setQuickRating(4)" class="px-2 py-1 text-[11px] rounded-lg bg-white border border-zinc-200 hover:bg-zinc-100">4.0</button>
+              <button type="button" onclick="setQuickRating(5)" class="px-2 py-1 text-[11px] rounded-lg bg-white border border-zinc-200 hover:bg-zinc-100">5.0</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- OTT / 플랫폼 태그 -->
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1.5">OTT / 플레이 플랫폼</label>
+          <div class="flex flex-wrap gap-1.5 mb-2" id="platformQuickChips">
+            <!-- JS로 빠른 선택 칩 생성 -->
+          </div>
+          <input
+            type="text"
+            id="entryPlatform"
+            placeholder="직접 입력 또는 위 태그 선택 (예: 넷플릭스, 스팀, 극장)"
+            class="w-full px-3.5 py-2 text-xs bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:bg-white focus:border-zinc-900"
+          />
+        </div>
+
+        <!-- 간단 후기 / 한줄평 -->
+        <div>
+          <label for="entryReview" class="block text-xs font-semibold text-zinc-700 mb-1.5">간단 후기 / 한줄평</label>
+          <textarea
+            id="entryReview"
+            rows="3"
+            placeholder="기억에 남는 장면, 클리어 소감, 추천 포인트 등을 자유롭게 적어보세요."
+            class="w-full px-3.5 py-2.5 text-sm bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:bg-white focus:border-zinc-900 resize-none"
+          ></textarea>
+        </div>
+
+        <!-- 저장/취소 버튼 -->
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-zinc-100">
+          <button
+            type="button"
+            onclick="closeEntryModal()"
+            class="px-4 py-2.5 text-xs font-semibold text-zinc-600 hover:bg-zinc-100 rounded-xl transition"
+          >
+            취소
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 text-xs font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl shadow-xs transition"
+          >
+            기록 저장하기
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. 상세 보기 & 후기 열람 모달 -->
+  <!-- ===================================================================== -->
+  <div
+    id="detailModal"
+    class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+    onclick="if(event.target === this) closeDetailModal()"
+  >
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-zinc-100 overflow-hidden animate-modal my-auto">
+      <div id="detailModalContent">
+        <!-- JS로 상세 내용 렌더링 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. 상단 배너 변경 모달 -->
+  <!-- ===================================================================== -->
+  <div
+    id="bannerModal"
+    class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
+    onclick="if(event.target === this) closeBannerModal()"
+  >
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-zinc-100 p-6 space-y-4 animate-modal">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-zinc-900">상단 아카이브 배너 변경</h3>
+        <button type="button" onclick="closeBannerModal()" class="w-8 h-8 rounded-full hover:bg-zinc-100 flex items-center justify-center text-zinc-500">✕</button>
+      </div>
+      <p class="text-xs text-zinc-500">내 컴퓨터/폰의 사진을 올리거나 감성 프리셋 중 하나를 선택해보세요.</p>
+
+      <!-- 프리셋 썸네일 -->
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" onclick="setBannerPreset('https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1800&q=80')" class="h-14 rounded-xl overflow-hidden border-2 border-transparent hover:border-zinc-900 transition">
+          <img src="https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=400&q=60" class="w-full h-full object-cover" alt="서재" />
+        </button>
+        <button type="button" onclick="setBannerPreset('https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1800&q=80')" class="h-14 rounded-xl overflow-hidden border-2 border-transparent hover:border-zinc-900 transition">
+          <img src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=400&q=60" class="w-full h-full object-cover" alt="영화관" />
+        </button>
+        <button type="button" onclick="setBannerPreset('https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1800&q=80')" class="h-14 rounded-xl overflow-hidden border-2 border-transparent hover:border-zinc-900 transition">
+          <img src="https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=400&q=60" class="w-full h-full object-cover" alt="게임룸" />
+        </button>
+      </div>
+
+      <div class="space-y-2 pt-1">
+        <label class="w-full py-2.5 px-4 bg-zinc-100 hover:bg-zinc-200/70 text-zinc-800 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition">
+          📷 내 사진 파일 업로드
+          <input type="file" accept="image/*" onchange="handleBannerFileUpload(event)" class="hidden" />
+        </label>
+        <div class="flex gap-2">
+          <input type="url" id="bannerUrlInput" placeholder="이미지 URL 입력..." class="flex-1 px-3 py-2 text-xs bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:border-zinc-900" />
+          <button type="button" onclick="applyBannerUrl()" class="px-3.5 py-2 bg-zinc-900 text-white text-xs font-semibold rounded-xl">적용</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 4. 커스텀 알림/확인 토스트 & 다이얼로그 (alert/confirm 대체) -->
+  <!-- ===================================================================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <div
+    id="confirmDialog"
+    class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
+  >
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl border border-zinc-100 p-6 space-y-4 animate-modal">
+      <h4 id="confirmDialogTitle" class="text-base font-bold text-zinc-900">확인</h4>
+      <p id="confirmDialogMessage" class="text-xs text-zinc-600 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeConfirmDialog()" class="px-4 py-2 text-xs font-semibold text-zinc-600 hover:bg-zinc-100 rounded-xl">취소</button>
+        <button type="button" id="confirmDialogOkBtn" class="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 설정 및 상수 정의
+    // =========================================================================
+    const STORAGE_KEY = 'culture_archive_entries_v1';
+    const SETTINGS_KEY = 'culture_archive_settings_v1';
+
+    const CATEGORIES = {
+      movie: {
+        label: '영화',
+        barBg: '#fecdd3',      // rose-200
+        barBorder: '#fda4af',  // rose-300
+        badgeBg: 'bg-rose-50 text-rose-700 border-rose-200',
+        dotBg: 'bg-rose-400',
+        posterBg: '#ffe4e6',
+        posterAccent: '#e11d48',
+        icon: '🎬'
+      },
+      drama: {
+        label: '드라마',
+        barBg: '#bae6fd',      // sky-200
+        barBorder: '#7dd3fc',  // sky-300
+        badgeBg: 'bg-sky-50 text-sky-700 border-sky-200',
+        dotBg: 'bg-sky-400',
+        posterBg: '#e0f2fe',
+        posterAccent: '#0284c7',
+        icon: '📺'
+      },
+      anime: {
+        label: '애니메이션',
+        barBg: '#ddd6fe',      // violet-200
+        barBorder: '#c4b5fd',  // violet-300
+        badgeBg: 'bg-violet-50 text-violet-700 border-violet-200',
+        dotBg: 'bg-violet-400',
+        posterBg: '#ede9fe',
+        posterAccent: '#7c3aed',
+        icon: '✨'
+      },
+      game: {
+        label: '게임',
+        barBg: '#a7f3d0',      // emerald-200
+        barBorder: '#6ee7b7',  // emerald-300
+        badgeBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        dotBg: 'bg-emerald-400',
+        posterBg: '#d1fae5',
+        posterAccent: '#059669',
+        icon: '🎮'
+      }
+    };
+
+    const PLATFORM_PRESETS = [
+      '넷플릭스', '티빙', '쿠팡플레이', '디즈니+', '웨이브', '왓챠', '라프텔', '유튜브', '극장',
+      '스팀', '닌텐도 스위치', 'PS5', 'Xbox', '모바일'
+    ];
+
+    const MONTH_NAMES_EN = ["Jan'", "Feb'", "Mar'", "Apr'", "May'", "Jun'", "Jul'", "Aug'", "Sep'", "Oct'", "Nov'", "Dec'"];
+
+    // 애플리케이션 상태
+    let state = {
+      currentYear: new Date().getFullYear(),
+      currentMonth: new Date().getMonth(), // 0 ~ 11
+      weekStartsOnMonday: true,
+      activeFilter: 'all',
+      entries: [],
+      bannerUrl: 'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1800&q=80',
+      tempPosterDataUrl: ''
+    };
+
+    // =========================================================================
+    // 2. 유틸리티 함수 (날짜, 기본 포스터 SVG 생성, 이미지 리사이즈)
+    // =========================================================================
+    function formatDateStr(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateStr(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function addDays(date, days) {
+      const d = new Date(date);
+      d.setDate(d.getDate() + days);
+      return d;
+    }
+
+    function getDaysDiff(startStr, endStr) {
+      const s = parseDateStr(startStr);
+      const e = parseDateStr(endStr);
+      return Math.round((e - s) / (1000 * 60 * 60 * 24)) + 1;
+    }
+
+    // 이미지가 없을 때 잡지/아카이브 느낌의 미니멀 포스터 데이터 URI 생성
+    function generateDefaultPoster(title, category) {
+      const cat = CATEGORIES[category] || CATEGORIES.movie;
+      const safeTitle = (title || '제목 없음').slice(0, 18);
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="200" height="300" viewBox="0 0 200 300">
+          <rect width="200" height="300" fill="${cat.posterBg}" />
+          <rect x="14" y="14" width="172" height="272" fill="none" stroke="${cat.posterAccent}" stroke-opacity="0.28" stroke-width="1.5" rx="8"/>
+          <circle cx="100" cy="115" r="34" fill="#ffffff" fill-opacity="0.8"/>
+          <text x="100" y="126" font-size="30" text-anchor="middle" font-family="sans-serif">${cat.icon}</text>
+          <text x="100" y="185" font-size="13" font-weight="700" fill="#18181b" text-anchor="middle" font-family="sans-serif">${escapeXml(safeTitle)}</text>
+          <rect x="24" y="246" width="152" height="26" rx="4" fill="${cat.posterAccent}" fill-opacity="0.85"/>
+          <text x="100" y="263" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="1.5" font-family="sans-serif">${cat.label.toUpperCase()}</text>
+        </svg>
+      `;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg.trim());
+    }
+
+    function escapeXml(unsafe) {
+      return unsafe.replace(/[<>&'"]/g, function (c) {
+        switch (c) {
+          case '<': return '&lt;';
+          case '>': return '&gt;';
+          case '&': return '&amp;';
+          case '\'': return '&apos;';
+          case '"': return '&quot;';
+        }
+      });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // 로컬 이미지 리사이즈/압축 (localStorage 용량 절약)
+    function compressImageFile(file, maxWidth = 360, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let width = img.width;
+            let height = img.height;
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================================
+    // 3. 샘플 데이터 및 로컬 스토리지 관리
+    // =========================================================================
+    function createSampleEntries(year, month) {
+      const y = year;
+      const m = String(month + 1).padStart(2, '0');
+      return [
+        {
+          id: 'sample-1',
+          title: '패스트 라이브즈',
+          category: 'movie',
+          startDate: `${y}-${m}-03`,
+          endDate: `${y}-${m}-03`,
+          cleared: false,
+          poster: '',
+          rating: 4.5,
+          platform: '넷플릭스',
+          review: '인연이라는 단어의 여운이 오래 남는 영화. 마지막 뉴욕 밤거리 장면의 침묵이 정말 인상적이었다.'
+        },
+        {
+          id: 'sample-2',
+          title: '폭싹 속았수다',
+          category: 'drama',
+          startDate: `${y}-${m}-06`,
+          endDate: `${y}-${m}-10`,
+          cleared: false,
+          poster: '',
+          rating: 5.0,
+          platform: '넷플릭스',
+          review: '사계절을 지나며 쌓이는 가족의 서사. 매 화마다 눈물과 웃음이 함께 찾아와서 정주행을 멈출 수 없었다.'
+        },
+        {
+          id: 'sample-3',
+          title: '장송의 프리렌',
+          category: 'anime',
+          startDate: `${y}-${m}-14`,
+          endDate: `${y}-${m}-18`,
+          cleared: false,
+          poster: '',
+          rating: 5.0,
+          platform: '라프텔',
+          review: '마왕 토벌 이후의 시간 속에서 뒤늦게 사람을 이해해 가는 여정이 잔잔하고 아름답다.'
+        },
+        {
+          id: 'sample-4',
+          title: '젤다의 전설: 티어스 오브 더 킹덤',
+          category: 'game',
+          startDate: `${y}-${m}-20`,
+          endDate: `${y}-${m}-26`,
+          cleared: true,
+          poster: '',
+          rating: 5.0,
+          platform: '닌텐도 스위치',
+          review: '하늘섬과 지저를 오가며 퍼즐을 푸는 자유도가 압도적. 드디어 엔딩 크레딧을 봤다!'
+        }
+      ];
+    }
+
+    function loadState() {
+      try {
+        const savedSettings = localStorage.getItem(SETTINGS_KEY);
+        if (savedSettings) {
+          const parsedSettings = JSON.parse(savedSettings);
+          if (typeof parsedSettings.weekStartsOnMonday === 'boolean') {
+            state.weekStartsOnMonday = parsedSettings.weekStartsOnMonday;
+          }
+          if (parsedSettings.bannerUrl) {
+            state.bannerUrl = parsedSettings.bannerUrl;
+          }
+        }
+
+        const savedEntries = localStorage.getItem(STORAGE_KEY);
+        if (savedEntries) {
+          state.entries = JSON.parse(savedEntries);
+        } else {
+          // 첫 방문 시 현재 보고 있는 달 기준으로 4개 카테고리 예시 데이터 자동 배치
+          state.entries = createSampleEntries(state.currentYear, state.currentMonth);
+          saveEntriesToStorage();
+        }
+      } catch (err) {
+        console.error('데이터 불러오기 오류:', err);
+        state.entries = [];
+      }
+    }
+
+    function saveEntriesToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.entries));
+      } catch (err) {
+        showToast('저장 공간이 부족합니다. 이미지 크기를 줄이거나 백업 후 정리해 주세요.', 'error');
+      }
+    }
+
+    function saveSettingsToStorage() {
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+          weekStartsOnMonday: state.weekStartsOnMonday,
+          bannerUrl: state.bannerUrl
+        }));
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // =========================================================================
+    // 4. 캘린더 그리드 및 주(Week) 단위 기간 막대 + 포스터 레이아웃 엔진
+    // =========================================================================
+    function getMonthWeeks(year, month, weekStartsOnMonday) {
+      const firstDayOfMonth = new Date(year, month, 1);
+      const lastDayOfMonth = new Date(year, month + 1, 0);
+
+      // 첫 주의 시작일 계산
+      let startDayOffset = firstDayOfMonth.getDay(); // 0(일) ~ 6(토)
+      if (weekStartsOnMonday) {
+        startDayOffset = (startDayOffset + 6) % 7; // 월=0 ... 일=6
+      }
+      const gridStartDate = addDays(firstDayOfMonth, -startDayOffset);
+
+      // 마지막 주의 종료일 계산
+      let endDayOffset = lastDayOfMonth.getDay();
+      if (weekStartsOnMonday) {
+        endDayOffset = (endDayOffset + 6) % 7;
+      }
+      const gridEndDate = addDays(lastDayOfMonth, 6 - endDayOffset);
+
+      const weeks = [];
+      let cursor = new Date(gridStartDate);
+      while (cursor <= gridEndDate) {
+        const weekDays = [];
+        for (let i = 0; i < 7; i++) {
+          weekDays.push(new Date(cursor));
+          cursor = addDays(cursor, 1);
+        }
+        weeks.push(weekDays);
+      }
+      return weeks;
+    }
+
+    // 특정 주(7일)에 걸치는 기록들을 겹치지 않는 트랙(행)에 배치
+    function layoutWeekEvents(weekDays, entries) {
+      const weekStartStr = formatDateStr(weekDays[0]);
+      const weekEndStr = formatDateStr(weekDays[6]);
+
+      // 이 주와 하루라도 겹치는 항목 필터링
+      const overlapping = entries.filter(entry => {
+        return entry.startDate <= weekEndStr && entry.endDate >= weekStartStr;
+      });
+
+      // 시작일 빠른 순 -> 기간 긴 순 정렬
+      overlapping.sort((a, b) => {
+        if (a.startDate !== b.startDate) return a.startDate.localeCompare(b.startDate);
+        return b.endDate.localeCompare(a.endDate);
+      });
+
+      // 트랙 배정 알고리즘 (Greedy interval packing)
+      const tracks = []; // 각 트랙은 해당 주 0..6 인덱스의 점유 여부 배열
+      const placedItems = [];
+
+      overlapping.forEach(entry => {
+        const clampedStart = entry.startDate < weekStartStr ? weekStartStr : entry.startDate;
+        const clampedEnd = entry.endDate > weekEndStr ? weekEndStr : entry.endDate;
+
+        const startCol = weekDays.findIndex(d => formatDateStr(d) === clampedStart);
+        const endCol = weekDays.findIndex(d => formatDateStr(d) === clampedEnd);
+
+        const isActualStart = entry.startDate >= weekStartStr && entry.startDate <= weekEndStr;
+        const isActualEnd = entry.endDate >= weekStartStr && entry.endDate <= weekEndStr;
+
+        // 빈 트랙 찾기
+        let assignedTrack = -1;
+        for (let t = 0; t < tracks.length; t++) {
+          let free = true;
+          for (let c = startCol; c <= endCol; c++) {
+            if (tracks[t][c]) {
+              free = false;
+              break;
+            }
+          }
+          if (free) {
+            assignedTrack = t;
+            break;
+          }
+        }
+
+        if (assignedTrack === -1) {
+          assignedTrack = tracks.length;
+          tracks.push(new Array(7).fill(false));
+        }
+
+        for (let c = startCol; c <= endCol; c++) {
+          tracks[assignedTrack][c] = true;
+        }
+
+        placedItems.push({
+          entry,
+          startCol,
+          endCol,
+          spanCols: endCol - startCol + 1,
+          track: assignedTrack,
+          isActualStart,
+          isActualEnd
+        });
+      });
+
+      return { placedItems, trackCount: tracks.length };
+    }
+
+    function renderCalendar() {
+      // 상단 배너 업데이트
+      const bannerImg = document.getElementById('bannerImage');
+      if (bannerImg && state.bannerUrl) {
+        bannerImg.src = state.bannerUrl;
+      }
+
+      // 월/연도 타이틀 업데이트 (예: Dec' 2026)
+      const titleEl = document.getElementById('monthYearTitle');
+      titleEl.textContent = `${MONTH_NAMES_EN[state.currentMonth]} ${state.currentYear}`;
+
+      // 주 시작 요일 버튼 텍스트
+      const weekToggleBtn = document.getElementById('weekStartToggleBtn');
+      weekToggleBtn.textContent = state.weekStartsOnMonday ? '월요일 시작' : '일요일 시작';
+
+      // 요일 헤더 렌더링
+      const weekdayHeader = document.getElementById('weekdayHeader');
+      const dayLabels = state.weekStartsOnMonday
+        ? ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
+        : ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+      weekdayHeader.innerHTML = dayLabels.map((label, idx) => {
+        const isWeekend = state.weekStartsOnMonday ? (idx >= 5) : (idx === 0 || idx === 6);
+        return `<div class="px-2 sm:px-3 ${isWeekend ? 'text-zinc-400' : 'text-zinc-600'}">${label}</div>`;
+      }).join('');
+
+      // 필터링된 엔트리 목록
+      const filteredEntries = state.activeFilter === 'all'
+        ? state.entries
+        : state.entries.filter(e => e.category === state.activeFilter);
+
+      // 이번 달 기록 개수 계산
+      const monthPrefix = `${state.currentYear}-${String(state.currentMonth + 1).padStart(2, '0')}`;
+      const monthCount = filteredEntries.filter(e =>
+        e.startDate.startsWith(monthPrefix) || e.endDate.startsWith(monthPrefix)
+      ).length;
+      document.getElementById('monthlySummaryCount').textContent = `이번 달 ${monthCount}개의 기록`;
+
+      // 주 단위 그리드 생성
+      const weeks = getMonthWeeks(state.currentYear, state.currentMonth, state.weekStartsOnMonday);
+      const todayStr = formatDateStr(new Date());
+      const calendarBody = document.getElementById('calendarBody');
+
+      const TRACK_HEIGHT = 86; // 포스터 카드 높이 + 여백을 수용하는 트랙 높이(px)
+
+      calendarBody.innerHTML = weeks.map(weekDays => {
+        const { placedItems, trackCount } = layoutWeekEvents(weekDays, filteredEntries);
+        const bodyAreaHeight = Math.max(118, trackCount * TRACK_HEIGHT + 24);
+
+        // 1) 배경 7칸 날짜 셀
+        const dayCellsHtml = weekDays.map(dayObj => {
+          const dStr = formatDateStr(dayObj);
+          const isCurrentMonth = dayObj.getMonth() === state.currentMonth;
+          const isToday = dStr === todayStr;
+          const dayNum = String(dayObj.getDate()).padStart(2, '0');
+
+          return `
+            <div
+              onclick="openEntryModal('${dStr}')"
+              class="min-h-[136px] p-1.5 sm:p-2.5 border-r last:border-r-0 border-zinc-100 hover:bg-zinc-50/80 transition cursor-pointer group flex flex-col justify-between"
+            >
+              <div class="flex items-center justify-between">
+                <span class="text-xs sm:text-sm font-semibold tracking-tight ${
+                  isToday
+                    ? 'w-6 h-6 rounded-full bg-zinc-900 text-white flex items-center justify-center text-[11px]'
+                    : isCurrentMonth
+                      ? 'text-zinc-800'
+                      : 'text-zinc-300'
+                }">
+                  ${dayNum}
+                </span>
+                <span class="opacity-0 group-hover:opacity-100 text-[11px] text-zinc-400 font-medium transition">+</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // 2) 해당 주 위에 겹쳐지는 가로 기간 막대 + 포스터 카드 오버레이
+        const eventsHtml = placedItems.map(item => {
+          const { entry, startCol, endCol, spanCols, track, isActualStart, isActualEnd } = item;
+          const cat = CATEGORIES[entry.category] || CATEGORIES.movie;
+          const posterSrc = entry.poster || generateDefaultPoster(entry.title, entry.category);
+
+          const leftPct = (startCol / 7) * 100;
+          const widthPct = (spanCols / 7) * 100;
+          const topPx = track * TRACK_HEIGHT + 6;
+
+          // 기간 막대 스타일 (주 경계를 넘어가면 모서리 직각 처리)
+          const roundLeft = isActualStart ? 'rounded-l-full' : '';
+          const roundRight = isActualEnd ? 'rounded-r-full' : '';
+
+          // 시작일 포스터 카드 (첨부 사진처럼 가로 막대 위에 포스터가 세로로 얹히는 연출)
+          const startPosterHtml = isActualStart ? `
+            <div
+              onclick="event.stopPropagation(); openDetailModal('${entry.id}')"
+              title="${escapeHtml(entry.title)} (${entry.startDate} ~ ${entry.endDate})"
+              class="poster-card pointer-events-auto relative ml-1.5 sm:ml-2.5 w-11 h-16 sm:w-14 sm:h-20 rounded-md overflow-hidden bg-white border border-zinc-200/90 cursor-pointer shrink-0"
+            >
+              <img
+                src="${posterSrc}"
+                alt="${escapeHtml(entry.title)}"
+                onerror="this.src='${generateDefaultPoster(entry.title, entry.category)}'"
+                class="w-full h-full object-cover"
+              />
+              <!-- 하단 카테고리 & 별점 미니 라벨 -->
+              <div class="absolute inset-x-0 bottom-0 px-1 py-0.5 bg-black/65 backdrop-blur-[2px] text-[8px] sm:text-[9px] text-white font-medium truncate flex items-center justify-between">
+                <span class="truncate">${escapeHtml(entry.title)}</span>
+              </div>
+              ${entry.category === 'game' && entry.cleared && entry.startDate === entry.endDate ? `
+                <span class="absolute top-0.5 right-0.5 px-1 py-0.2 bg-emerald-500 text-white text-[8px] font-bold rounded shadow-xs">🏆</span>
+              ` : ''}
+            </div>
+          ` : '';
+
+          // 여러 날에 걸친 게임이 클리어되었을 때 종료일(클리어일) 위치에 표시하는 클리어 배지/마커
+          const endClearBadgeHtml = (entry.category === 'game' && entry.cleared && isActualEnd && entry.startDate !== entry.endDate) ? `
+            <div
+              onclick="event.stopPropagation(); openDetailModal('${entry.id}')"
+              title="게임 클리어 완료! (${entry.endDate})"
+              class="pointer-events-auto mr-1.5 sm:mr-2.5 px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] sm:text-[10px] font-bold shadow-sm border border-white flex items-center gap-0.5 cursor-pointer hover:scale-105 transition shrink-0"
+            >
+              <span>🏆</span>
+              <span class="hidden sm:inline">CLEAR</span>
+            </div>
+          ` : '';
+
+          return `
+            <div
+              style="left: ${leftPct}%; width: ${widthPct}%; top: ${topPx}px; height: 78px;"
+              class="absolute pointer-events-none flex items-center"
+            >
+              <!-- 가로 기간 막대 (Color Bar) -->
+              <div
+                onclick="event.stopPropagation(); openDetailModal('${entry.id}')"
+                style="background-color: ${cat.barBg}; border-color: ${cat.barBorder};"
+                title="${escapeHtml(entry.title)} · ${cat.label} (${entry.startDate} ~ ${entry.endDate})"
+                class="span-bar pointer-events-auto absolute inset-x-0.5 top-1/2 -translate-y-1/2 h-2.5 sm:h-3 ${roundLeft} ${roundRight} border cursor-pointer"
+              ></div>
+
+              <!-- 막대 위 콘텐츠 레이어 (시작 포스터 & 종료 클리어 배지) -->
+              <div class="relative z-10 w-full flex items-center justify-between">
+                <div class="flex items-center">
+                  ${startPosterHtml}
+                  ${!isActualStart ? `
+                    <span
+                      onclick="event.stopPropagation(); openDetailModal('${entry.id}')"
+                      class="pointer-events-auto ml-2 px-2 py-0.5 rounded-full bg-white/90 border border-zinc-200 text-[10px] font-semibold text-zinc-700 shadow-2xs cursor-pointer truncate max-w-[110px]"
+                    >
+                      ${cat.icon} ${escapeHtml(entry.title)}
+                    </span>
+                  ` : ''}
+                </div>
+                ${endClearBadgeHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="relative" style="min-height: ${bodyAreaHeight + 34}px;">
+            <!-- 날짜 배경 그리드 -->
+            <div class="grid grid-cols-7 h-full" style="min-height: ${bodyAreaHeight + 34}px;">
+              ${dayCellsHtml}
+            </div>
+            <!-- 포스터 & 기간 막대 레이어 (날짜 숫자 아래 영역부터 시작) -->
+            <div class="absolute inset-x-0 top-8 bottom-1 pointer-events-none">
+              ${eventsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 5. 네비게이션 및 필터 컨트롤
+    // =========================================================================
+    function changeMonth(delta) {
+      let newMonth = state.currentMonth + delta;
+      let newYear = state.currentYear;
+      if (newMonth < 0) {
+        newMonth = 11;
+        newYear -= 1;
+      } else if (newMonth > 11) {
+        newMonth = 0;
+        newYear += 1;
+      }
+      state.currentMonth = newMonth;
+      state.currentYear = newYear;
+      renderCalendar();
+    }
+
+    function goToToday() {
+      const now = new Date();
+      state.currentYear = now.getFullYear();
+      state.currentMonth = now.getMonth();
+      renderCalendar();
+    }
+
+    function toggleWeekStart() {
+      state.weekStartsOnMonday = !state.weekStartsOnMonday;
+      saveSettingsToStorage();
+      renderCalendar();
+    }
+
+    function setCategoryFilter(filterKey) {
+      state.activeFilter = filterKey;
+      document.querySelectorAll('.filter-chip').forEach(btn => {
+        const key = btn.getAttribute('data-filter');
+        if (key === filterKey) {
+          btn.classList.add('ring-2', 'ring-zinc-900', 'ring-offset-1');
+        } else {
+          btn.classList.remove('ring-2', 'ring-zinc-900', 'ring-offset-1');
+        }
+      });
+      renderCalendar();
+    }
+
+    // =========================================================================
+    // 6. 기록 추가 / 수정 모달 로직
+    // =========================================================================
+    function initPlatformChips() {
+      const container = document.getElementById('platformQuickChips');
+      container.innerHTML = PLATFORM_PRESETS.map(name => `
+        <button
+          type="button"
+          onclick="selectPlatformChip('${name}')"
+          class="px-2.5 py-1 text-[11px] font-medium rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-700 transition"
+        >
+          ${name}
+        </button>
+      `).join('');
+    }
+
+    function selectPlatformChip(name) {
+      const input = document.getElementById('entryPlatform');
+      const current = input.value.trim();
+      if (!current) {
+        input.value = name;
+      } else {
+        const parts = current.split(',').map(s => s.trim()).filter(Boolean);
+        if (!parts.includes(name)) {
+          parts.push(name);
+          input.value = parts.join(', ');
+        }
+      }
+    }
+
+    function onCategoryChange() {
+      const selected = document.querySelector('input[name="category"]:checked').value;
+      const gameBox = document.getElementById('gameClearOptionBox');
+      if (selected === 'game') {
+        gameBox.classList.remove('hidden');
+      } else {
+        gameBox.classList.add('hidden');
+      }
+      updatePosterPreview();
+    }
+
+    function updateRatingLabel(val) {
+      document.getElementById('ratingDisplayLabel').textContent = `★ ${Number(val).toFixed(1)} / 5.0`;
+    }
+
+    function setQuickRating(val) {
+      const slider = document.getElementById('entryRating');
+      slider.value = val;
+      updateRatingLabel(val);
+    }
+
+    function updatePosterPreview() {
+      const previewImg = document.getElementById('posterPreviewImg');
+      const title = document.getElementById('entryTitle').value.trim() || '작품 제목';
+      const category = document.querySelector('input[name="category"]:checked').value;
+      const urlVal = document.getElementById('posterUrlInput').value.trim();
+
+      if (state.tempPosterDataUrl) {
+        previewImg.src = state.tempPosterDataUrl;
+      } else if (urlVal) {
+        previewImg.src = urlVal;
+        previewImg.onerror = () => {
+          previewImg.src = generateDefaultPoster(title, category);
+        };
+      } else {
+        previewImg.src = generateDefaultPoster(title, category);
+      }
+    }
+
+    async function handlePosterFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const compressed = await compressImageFile(file, 360, 0.82);
+        state.tempPosterDataUrl = compressed;
+        document.getElementById('posterUrlInput').value = '';
+        updatePosterPreview();
+      } catch (err) {
+        showToast('이미지를 불러오는 중 오류가 발생했습니다.', 'error');
+      }
+    }
+
+    function handlePosterUrlInput(val) {
+      state.tempPosterDataUrl = '';
+      updatePosterPreview();
+    }
+
+    function clearPosterImage() {
+      state.tempPosterDataUrl = '';
+      document.getElementById('posterUrlInput').value = '';
+      document.getElementById('posterFileInput').value = '';
+      updatePosterPreview();
+    }
+
+    function openEntryModal(defaultDateStr = null, editEntryId = null) {
+      const modal = document.getElementById('entryModal');
+      const form = document.getElementById('entryForm');
+      form.reset();
+      state.tempPosterDataUrl = '';
+
+      if (editEntryId) {
+        const entry = state.entries.find(e => e.id === editEntryId);
+        if (!entry) return;
+
+        document.getElementById('entryModalTitle').textContent = '감상 기록 수정';
+        document.getElementById('entryId').value = entry.id;
+        document.querySelector(`input[name="category"][value="${entry.category}"]`).checked = true;
+        document.getElementById('entryTitle').value = entry.title;
+        document.getElementById('entryStartDate').value = entry.startDate;
+        document.getElementById('entryEndDate').value = entry.endDate;
+        document.getElementById('entryCleared').checked = !!entry.cleared;
+        document.getElementById('entryRating').value = entry.rating ?? 4.5;
+        updateRatingLabel(entry.rating ?? 4.5);
+        document.getElementById('entryPlatform').value = entry.platform || '';
+        document.getElementById('entryReview').value = entry.review || '';
+
+        if (entry.poster) {
+          if (entry.poster.startsWith('data:')) {
+            state.tempPosterDataUrl = entry.poster;
+          } else {
+            document.getElementById('posterUrlInput').value = entry.poster;
+          }
+        }
+      } else {
+        document.getElementById('entryModalTitle').textContent = '새 감상 기록 추가';
+        document.getElementById('entryId').value = '';
+        const baseDate = defaultDateStr || formatDateStr(new Date(state.currentYear, state.currentMonth, 1));
+        document.getElementById('entryStartDate').value = baseDate;
+        document.getElementById('entryEndDate').value = baseDate;
+        document.getElementById('entryCleared').checked = true;
+        document.getElementById('entryRating').value = 4.5;
+        updateRatingLabel(4.5);
+      }
+
+      onCategoryChange();
+      updatePosterPreview();
+      modal.classList.remove('hidden');
+    }
+
+    function closeEntryModal() {
+      document.getElementById('entryModal').classList.add('hidden');
+    }
+
+    function saveEntry(event) {
+      event.preventDefault();
+
+      const id = document.getElementById('entryId').value;
+      const category = document.querySelector('input[name="category"]:checked').value;
+      const title = document.getElementById('entryTitle').value.trim();
+      let startDate = document.getElementById('entryStartDate').value;
+      let endDate = document.getElementById('entryEndDate').value;
+
+      if (!title) {
+        showToast('작품 또는 게임 제목을 입력해 주세요.', 'error');
+        return;
+      }
+
+      // 종료일이 시작일보다 앞서면 자동 보정
+      if (endDate < startDate) {
+        const tmp = startDate;
+        startDate = endDate;
+        endDate = tmp;
+      }
+
+      const cleared = category === 'game' ? document.getElementById('entryCleared').checked : false;
+      const urlVal = document.getElementById('posterUrlInput').value.trim();
+      const poster = state.tempPosterDataUrl || urlVal || '';
+      const rating = parseFloat(document.getElementById('entryRating').value) || 0;
+      const platform = document.getElementById('entryPlatform').value.trim();
+      const review = document.getElementById('entryReview').value.trim();
+
+      if (id) {
+        const idx = state.entries.findIndex(e => e.id === id);
+        if (idx !== -1) {
+          state.entries[idx] = {
+            ...state.entries[idx],
+            category, title, startDate, endDate, cleared, poster, rating, platform, review
+          };
+        }
+        showToast('기록이 수정되었습니다.');
+      } else {
+        state.entries.push({
+          id: 'entry-' + Date.now(),
+          category, title, startDate, endDate, cleared, poster, rating, platform, review
+        });
+        showToast('새로운 기록이 달력에 추가되었습니다.');
+      }
+
+      saveEntriesToStorage();
+      closeEntryModal();
+
+      // 추가한 기록의 시작 월로 캘린더 이동
+      const startObj = parseDateStr(startDate);
+      state.currentYear = startObj.getFullYear();
+      state.currentMonth = startObj.getMonth();
+      renderCalendar();
+    }
+
+    // =========================================================================
+    // 7. 상세 보기 & 후기 열람 모달
+    // =========================================================================
+    function renderStarsHtml(rating) {
+      const fullStars = Math.floor(rating);
+      const hasHalf = rating % 1 >= 0.5;
+      let stars = '';
+      for (let i = 0; i < 5; i++) {
+        if (i < fullStars) {
+          stars += '<span class="text-amber-400">★</span>';
+        } else if (i === fullStars && hasHalf) {
+          stars += '<span class="text-amber-400">★</span>';
+        } else {
+          stars += '<span class="text-zinc-200">★</span>';
+        }
+      }
+      return `${stars} <span class="text-xs font-bold text-zinc-700 ml-1">${Number(rating).toFixed(1)}</span>`;
+    }
+
+    function openDetailModal(entryId) {
+      const entry = state.entries.find(e => e.id === entryId);
+      if (!entry) return;
+
+      const cat = CATEGORIES[entry.category] || CATEGORIES.movie;
+      const posterSrc = entry.poster || generateDefaultPoster(entry.title, entry.category);
+      const daysCount = getDaysDiff(entry.startDate, entry.endDate);
+      const dateRangeText = entry.startDate === entry.endDate
+        ? `${entry.startDate} (1일)`
+        : `${entry.startDate} ~ ${entry.endDate} (${daysCount}일간)`;
+
+      const platformTags = entry.platform
+        ? entry.platform.split(',').map(t => t.trim()).filter(Boolean).map(tag =>
+            `<span class="px-2.5 py-1 rounded-full bg-zinc-100 text-zinc-700 text-[11px] font-medium"># ${escapeHtml(tag)}</span>`
+          ).join('')
+        : '<span class="text-xs text-zinc-400">등록된 플랫폼 없음</span>';
+
+      const container = document.getElementById('detailModalContent');
+      container.innerHTML = `
+        <div class="relative p-6 sm:p-7">
+          <button
+            type="button"
+            onclick="closeDetailModal()"
+            class="absolute top-5 right-5 w-8 h-8 rounded-full hover:bg-zinc-100 flex items-center justify-center text-zinc-500 transition"
+          >
+            ✕
+          </button>
+
+          <div class="flex flex-col sm:flex-row gap-5">
+            <!-- 좌측 포스터 -->
+            <div class="w-28 h-40 sm:w-32 sm:h-48 rounded-2xl overflow-hidden shadow-md border border-zinc-200 shrink-0 mx-auto sm:mx-0">
+              <img
+                src="${posterSrc}"
+                alt="${escapeHtml(entry.title)}"
+                onerror="this.src='${generateDefaultPoster(entry.title, entry.category)}'"
+                class="w-full h-full object-cover"
+              />
+            </div>
+
+            <!-- 우측 메타 정보 -->
+            <div class="flex-1 min-w-0 space-y-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${cat.badgeBg}">
+                  ${cat.icon} ${cat.label}
+                </span>
+                ${entry.category === 'game' && entry.cleared ? `
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white">
+                    🏆 클리어 완료
+                  </span>
+                ` : ''}
+              </div>
+
+              <h3 class="text-xl font-extrabold text-zinc-900 leading-snug break-words">
+                ${escapeHtml(entry.title)}
+              </h3>
+
+              <div class="text-sm">
+                ${renderStarsHtml(entry.rating ?? 0)}
+              </div>
+
+              <div class="space-y-1 text-xs text-zinc-600">
+                <p class="flex items-center gap-1.5">
+                  <span class="font-semibold text-zinc-800">기간:</span> ${dateRangeText}
+                </p>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                ${platformTags}
+              </div>
+            </div>
+          </div>
+
+          <!-- 감상 후기 박스 -->
+          <div class="mt-6 p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">감상 후기 / 메모</p>
+            <p class="text-sm text-zinc-800 leading-relaxed whitespace-pre-line">${
+              entry.review ? escapeHtml(entry.review) : '<span class="text-zinc-400">작성된 후기가 없습니다. 수정 버튼을 눌러 한줄평을 남겨보세요.</span>'
+            }</p>
+          </div>
+
+          <!-- 하단 수정/삭제 액션 -->
+          <div class="mt-6 pt-4 border-t border-zinc-100 flex items-center justify-between">
+            <button
+              type="button"
+              onclick="deleteEntryWithConfirm('${entry.id}')"
+              class="px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition"
+            >
+              삭제하기
+            </button>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                onclick="closeDetailModal()"
+                class="px-4 py-2 text-xs font-semibold text-zinc-600 hover:bg-zinc-100 rounded-xl transition"
+              >
+                닫기
+              </button>
+              <button
+                type="button"
+                onclick="closeDetailModal(); openEntryModal(null, '${entry.id}')"
+                class="px-4 py-2 text-xs font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl transition"
+              >
+                수정하기
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+    }
+
+    function deleteEntryWithConfirm(entryId) {
+      openConfirmDialog(
+        '기록 삭제',
+        '이 감상 기록을 달력에서 삭제하시겠습니까? 삭제 후에는 되돌릴 수 없습니다.',
+        () => {
+          state.entries = state.entries.filter(e => e.id !== entryId);
+          saveEntriesToStorage();
+          closeDetailModal();
+          renderCalendar();
+          showToast('기록이 삭제되었습니다.');
+        }
+      );
+    }
+
+    // =========================================================================
+    // 8. 배너 변경 & 데이터 백업/불러오기
+    // =========================================================================
+    function openBannerModal() {
+      document.getElementById('bannerModal').classList.remove('hidden');
+    }
+    function closeBannerModal() {
+      document.getElementById('bannerModal').classList.add('hidden');
+    }
+
+    function setBannerPreset(url) {
+      state.bannerUrl = url;
+      saveSettingsToStorage();
+      renderCalendar();
+      closeBannerModal();
+      showToast('상단 배너가 변경되었습니다.');
+    }
+
+    async function handleBannerFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const compressed = await compressImageFile(file, 1400, 0.82);
+        state.bannerUrl = compressed;
+        saveSettingsToStorage();
+        renderCalendar();
+        closeBannerModal();
+        showToast('배너 사진이 적용되었습니다.');
+      } catch (err) {
+        showToast('배너 이미지를 처리하지 못했습니다.', 'error');
+      }
+    }
+
+    function applyBannerUrl() {
+      const url = document.getElementById('bannerUrlInput').value.trim();
+      if (!url) return;
+      setBannerPreset(url);
+    }
+
+    function toggleDataMenu() {
+      document.getElementById('dataDropdown').classList.toggle('hidden');
+    }
+
+    // 외부 클릭 시 드롭다운 닫기
+    document.addEventListener('click', (e) => {
+      const dropdown = document.getElementById('dataDropdown');
+      if (dropdown && !dropdown.classList.contains('hidden')) {
+        if (!e.target.closest('#dataDropdown') && !e.target.closest('button[onclick="toggleDataMenu()"]')) {
+          dropdown.classList.add('hidden');
+        }
+      }
+    });
+
+    function exportBackup() {
+      document.getElementById('dataDropdown').classList.add('hidden');
+      const dataStr = JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        entries: state.entries,
+        bannerUrl: state.bannerUrl
+      }, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `감상아카이브_백업_${formatDateStr(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('백업 파일(JSON)이 다운로드되었습니다.');
+    }
+
+    function importBackup(event) {
+      document.getElementById('dataDropdown').classList.add('hidden');
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.entries)) {
+            state.entries = parsed.entries;
+            if (parsed.bannerUrl) state.bannerUrl = parsed.bannerUrl;
+            saveEntriesToStorage();
+            saveSettingsToStorage();
+            renderCalendar();
+            showToast(`총 ${state.entries.length}개의 기록을 불러왔습니다.`);
+          } else {
+            showToast('올바른 백업 파일 형식이 아닙니다.', 'error');
+          }
+        } catch (err) {
+          showToast('백업 파일을 읽는 중 오류가 발생했습니다.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function resetToSampleData() {
+      document.getElementById('dataDropdown').classList.add('hidden');
+      openConfirmDialog(
+        '예시 데이터 불러오기',
+        '현재 보고 있는 달에 영화·드라마·애니·게임 예시 기록 4개를 추가할까요?',
+        () => {
+          const samples = createSampleEntries(state.currentYear, state.currentMonth).map((item, idx) => ({
+            ...item,
+            id: `sample-${Date.now()}-${idx}`
+          }));
+          state.entries = [...state.entries, ...samples];
+          saveEntriesToStorage();
+          renderCalendar();
+          showToast('예시 기록 4개가 추가되었습니다.');
+        }
+      );
+    }
+
+    function confirmClearAll() {
+      document.getElementById('dataDropdown').classList.add('hidden');
+      openConfirmDialog(
+        '전체 기록 초기화',
+        '저장된 모든 감상 기록을 삭제하시겠습니까? 필요하다면 먼저 JSON 백업을 내보내 주세요.',
+        () => {
+          state.entries = [];
+          saveEntriesToStorage();
+          renderCalendar();
+          showToast('모든 기록이 초기화되었습니다.');
+        }
+      );
+    }
+
+    // =========================================================================
+    // 9. 커스텀 토스트 & 확인 다이얼로그 (alert / confirm 미사용)
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const bgClass = type === 'error' ? 'bg-rose-600 text-white' : 'bg-zinc-900 text-white';
+      toast.className = `${bgClass} px-4 py-2.5 rounded-2xl shadow-lg text-xs font-medium animate-modal pointer-events-auto`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 2800);
+    }
+
+    let pendingConfirmCallback = null;
+    function openConfirmDialog(title, message, onConfirm) {
+      document.getElementById('confirmDialogTitle').textContent = title;
+      document.getElementById('confirmDialogMessage').textContent = message;
+      pendingConfirmCallback = onConfirm;
+      document.getElementById('confirmDialog').classList.remove('hidden');
+    }
+
+    function closeConfirmDialog() {
+      document.getElementById('confirmDialog').classList.add('hidden');
+      pendingConfirmCallback = null;
+    }
+
+    document.getElementById('confirmDialogOkBtn').addEventListener('click', () => {
+      if (pendingConfirmCallback) pendingConfirmCallback();
+      closeConfirmDialog();
+    });
+
+    // 제목 입력 시 기본 포스터 미리보기 실시간 반영
+    document.getElementById('entryTitle').addEventListener('input', () => {
+      if (!state.tempPosterDataUrl && !document.getElementById('posterUrlInput').value.trim()) {
+        updatePosterPreview();
+      }
+    });
+
+    // 초기화 실행
+    window.addEventListener('DOMContentLoaded', () => {
+      initPlatformChips();
+      loadState();
+      setCategoryFilter('all');
+      renderCalendar();
+    });
+  </script>
+</body>
+</html>
